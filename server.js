@@ -8,7 +8,8 @@ let conn = null, atual = '', status = 'Desconectado';
 
 const send = (d) => { for (const r of clients) r.write(`data: ${JSON.stringify(d)}\n\n`); };
 const setStatus = (s) => { status = s; send({ tipo: 'status', texto: s }); };
-const quem = (d) => ({ id: d.user?.displayId ?? d.user?.uniqueId ?? '?', nome: d.user?.nickname || d.user?.displayId || d.user?.uniqueId || 'Alguém' });
+const foto = (u) => (u?.avatarThumb ?? u?.profilePicture)?.urlList?.[0] ?? u?.profilePicture?.url?.[0] ?? '';
+const quem = (d) => ({ foto: foto(d.user), id: d.user?.displayId ?? d.user?.uniqueId ?? '?', nome: d.user?.nickname || d.user?.displayId || d.user?.uniqueId || 'Alguém' });
 
 async function ligar(user) {
   if (user === atual && conn) return setStatus(status);
@@ -24,6 +25,11 @@ async function ligar(user) {
   const queda = (msg) => { if (conn !== c || caiu) return; caiu = true; setStatus(msg); tentar(); };
 
   c.on(WebcastEvent.CHAT, (d) => send({ tipo: 'chat', ...quem(d), texto: d.content ?? d.comment ?? '' }));
+  const acao = (evento, tipo) => c.on(evento, (d) => send({ tipo, ...quem(d), qtd: Number(d.count ?? d.likeCount) || 1 }));
+  acao(WebcastEvent.FOLLOW, 'seguiu');
+  acao(WebcastEvent.SHARE, 'compartilhou');
+  acao(WebcastEvent.LIKE, 'curtiu');
+  acao(WebcastEvent.MEMBER, 'entrou');
   c.on(WebcastEvent.GIFT, (d) => {
     const g = d.gift ?? d.giftDetails ?? {};
     // presentes em sequência só contam quando a sequência termina
