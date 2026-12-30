@@ -1,0 +1,8 @@
+{
+  "name": "conquista-dos-estados",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "tiktok-live-connector": "2.6.0" },
+  "engines": { "node": ">=20" }
+}
